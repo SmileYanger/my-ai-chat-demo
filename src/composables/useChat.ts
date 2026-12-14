@@ -1,12 +1,14 @@
 import { streamChat, generateImages } from '../api';
+import type { Mode } from '../types';
 
 // 头像地址：DiceBear 生成的 SVG 头像，稳定可访问，无需本地图片文件
 export const AI_AVATAR = 'https://api.dicebear.com/9.x/bottts/svg?seed=Assistant&backgroundColor=c7d2fe';
 export const USER_AVATAR = 'https://api.dicebear.com/9.x/avataaars/svg?seed=You&backgroundColor=fde68a';
 
-/** 当前模式：对话 / 画图（由 Pinia store 托管） */
+/** 当前模式：对话 / 画图（由路由 meta.mode 决定） */
 export function useChat() {
-  const { mode } = storeToRefs(useModeStore());
+  const route = useRoute();
+  const mode = computed<Mode>(() => (route.meta.mode as Mode | undefined) ?? 'chat');
   const chatStore = useChatStore();
   const { messages, loading, lastMessage } = storeToRefs(chatStore);
   const { setLoading, pushMessage, appendToLast, setLastContent, clearMessages } = chatStore;

@@ -7,21 +7,42 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     component: DefaultLayout,
     children: [
+      { path: '', redirect: '/chat' },
       {
-        path: '',
+        path: 'chat',
         name: 'chat',
         component: () => import('../views/ChatView.vue'),
-        meta: { title: 'AI 对话' },
+        meta: { title: 'AI 对话', mode: 'chat' },
+      },
+      {
+        path: 'image',
+        name: 'image',
+        component: () => import('../views/ChatView.vue'),
+        meta: { title: 'AI 画图', mode: 'image' },
       },
       {
         path: 'settings',
-        name: 'settings',
-        component: () => import('../views/SettingsView.vue'),
+        redirect: '/settings/general',
+        component: () => import('../views/settings/SettingsLayout.vue'),
         meta: { title: '设置' },
+        children: [
+          {
+            path: 'general',
+            name: 'settings-general',
+            component: () => import('../views/settings/GeneralView.vue'),
+            meta: { title: '通用设置' },
+          },
+          {
+            path: 'about',
+            name: 'settings-about',
+            component: () => import('../views/settings/AboutView.vue'),
+            meta: { title: '关于' },
+          },
+        ],
       },
     ],
   },
-  { path: '/:pathMatch(.*)*', redirect: '/' },
+  { path: '/:pathMatch(.*)*', redirect: '/chat' },
 ];
 
 const router = createRouter({

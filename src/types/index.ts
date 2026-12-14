@@ -1,5 +1,8 @@
 export type Role = 'system' | 'user' | 'assistant';
 
+/** 当前模式：对话 / 画图（由路由 meta.mode 决定） */
+export type Mode = 'chat' | 'image';
+
 export interface Message {
   role: Role;
   content: string;

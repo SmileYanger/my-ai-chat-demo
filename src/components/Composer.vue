@@ -1,15 +1,11 @@
 <script setup lang="ts">
-import type { Mode } from '../stores/mode'
-
 const props = defineProps<{
-  mode: Mode
   input: string
   loading: boolean
   canSend: boolean
   placeholder: string
 }>()
 const emit = defineEmits<{
-  'update:mode': [value: Mode]
   'update:input': [value: string]
   send: []
   stop: []
@@ -22,11 +18,6 @@ function onInput(e: Event) {
 </script>
 
 <template>
-  <div class="mode-switch">
-    <button :class="{ active: props.mode === 'chat' }" :disabled="props.loading" @click="emit('update:mode', 'chat')">💬 对话</button>
-    <button :class="{ active: props.mode === 'image' }" :disabled="props.loading" @click="emit('update:mode', 'image')">🎨 画图</button>
-  </div>
-
   <div class="composer">
     <button class="btn-upload" :disabled="props.loading" aria-label="上传图片" title="上传图片" @click="emit('upload')">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
@@ -49,19 +40,6 @@ function onInput(e: Event) {
 </template>
 
 <style scoped>
-.mode-switch { display: flex; gap: 8px; margin-bottom: 8px; }
-.mode-switch button {
-  padding: 5px 16px; border-radius: 999px; font-size: 13px; cursor: pointer;
-  border: 1.5px solid #e5e7eb; background: #fff; color: #6b7280;
-  transition: all .2s;
-}
-.mode-switch button:hover:not(:disabled) { border-color: #c7d2fe; color: var(--primary); }
-.mode-switch button.active {
-  background: linear-gradient(135deg, var(--primary), var(--primary-2));
-  border-color: transparent; color: #fff;
-  box-shadow: 0 3px 10px rgba(102,126,234,.35);
-}
-.mode-switch button:disabled { opacity: .5; cursor: not-allowed; }
 .composer {
   display: flex; align-items: flex-end; gap: 8px;
   background: #fff; border: 1.5px solid #eceef4; border-radius: 18px;

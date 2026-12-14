@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const route = useRoute();
-const activeMenu = computed(() => route.path);
+const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
 </script>
 
 <template>
@@ -11,13 +11,24 @@ const activeMenu = computed(() => route.path);
         <span class="brand-name">AI Chat</span>
       </div>
 
-      <el-menu :default-active="activeMenu" router class="menu">
-        <el-menu-item index="/">
+      <el-menu :default-active="activeMenu" :default-openeds="['/settings']" router class="menu">
+        <el-menu-item index="/chat">
           <span>💬 对话</span>
         </el-menu-item>
-        <el-menu-item index="/settings">
-          <span>⚙️ 设置</span>
+        <el-menu-item index="/image">
+          <span>🎨 画图</span>
         </el-menu-item>
+        <el-sub-menu index="/settings">
+          <template #title>
+            <span>⚙️ 设置</span>
+          </template>
+          <el-menu-item index="/settings/general">
+            <span>通用设置</span>
+          </el-menu-item>
+          <el-menu-item index="/settings/about">
+            <span>关于</span>
+          </el-menu-item>
+        </el-sub-menu>
       </el-menu>
 
       <div class="sidebar-footer">v1.0.0</div>
@@ -111,6 +122,34 @@ const activeMenu = computed(() => route.path);
 .menu :deep(.el-menu-item:not(.is-active):hover) {
   color: #fff;
   background: rgba(255, 255, 255, 0.12);
+}
+/* 二级菜单：父级标题与内嵌子项 */
+.menu :deep(.el-sub-menu__title) {
+  height: 46px;
+  line-height: 46px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.82);
+  transition: all 0.2s ease;
+}
+.menu :deep(.el-sub-menu__title:hover) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+.menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
+  color: #fff;
+}
+.menu :deep(.el-menu--inline) {
+  background: transparent;
+}
+.menu :deep(.el-menu--inline .el-menu-item) {
+  height: 40px;
+  line-height: 40px;
+  margin-bottom: 4px;
+  padding-left: 42px !important;
+  font-size: 13.5px;
 }
 .sidebar-footer {
   padding: 12px 16px;

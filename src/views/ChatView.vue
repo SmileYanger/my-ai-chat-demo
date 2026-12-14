@@ -52,7 +52,6 @@ const {
 
       <footer class="footer">
         <Composer
-          v-model:mode="mode"
           v-model:input="input"
           :loading="loading"
           :can-send="canSend"
