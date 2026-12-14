@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Mode } from '../composables/useChat'
+import type { Mode } from '../stores/mode'
 
 const props = defineProps<{
   mode: Mode
@@ -49,7 +49,7 @@ function onInput(e: Event) {
 </template>
 
 <style scoped>
-.mode-switch { display: flex; gap: 8px; margin-bottom: 10px; }
+.mode-switch { display: flex; gap: 8px; margin-bottom: 8px; }
 .mode-switch button {
   padding: 5px 16px; border-radius: 999px; font-size: 13px; cursor: pointer;
   border: 1.5px solid #e5e7eb; background: #fff; color: #6b7280;
@@ -64,12 +64,13 @@ function onInput(e: Event) {
 .mode-switch button:disabled { opacity: .5; cursor: not-allowed; }
 .composer {
   display: flex; align-items: flex-end; gap: 8px;
-  background: #f4f5f9; border: 1.5px solid #e5e7eb; border-radius: 16px;
-  padding: 6px 6px 6px 14px; transition: all .2s;
+  background: #fff; border: 1.5px solid #eceef4; border-radius: 18px;
+  padding: 5px 5px 5px 12px; transition: all .2s;
+  box-shadow: 0 2px 10px rgba(17,24,39,.04);
 }
 .composer:focus-within {
   border-color: var(--primary); background: #fff;
-  box-shadow: 0 0 0 4px rgba(102,126,234,.12);
+  box-shadow: 0 0 0 4px rgba(102,126,234,.12), 0 6px 18px rgba(102,126,234,.12);
 }
 .input {
   flex: 1; border: none; background: transparent; resize: none;

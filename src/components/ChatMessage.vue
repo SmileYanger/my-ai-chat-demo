@@ -39,7 +39,7 @@ defineEmits<{ preview: [url: string] }>();
 .msg {
   display: flex;
   gap: 10px;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
   animation: fadeUp 0.3s ease;
 }
 @keyframes fadeUp {
@@ -114,25 +114,30 @@ defineEmits<{ preview: [url: string] }>();
   }
 }
 .bubble {
-  max-width: 70%;
-  padding: 11px 15px;
-  border-radius: 14px;
+  max-width: 72%;
+  padding: 12px 16px;
+  border-radius: 16px;
   white-space: pre-wrap;
   word-break: break-word;
   line-height: 1.65;
   font-size: 14.5px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  transition: box-shadow 0.2s ease;
 }
 .msg.user .bubble {
   background: linear-gradient(135deg, var(--primary), var(--primary-2));
   color: #fff;
-  border-bottom-right-radius: 4px;
+  border-bottom-right-radius: 5px;
+  box-shadow: 0 6px 18px rgba(102, 126, 234, 0.28);
 }
 .msg.assistant .bubble {
   background: #fff;
   color: #1f2937;
   border: 1px solid #eef0f5;
-  border-bottom-left-radius: 4px;
+  border-bottom-left-radius: 5px;
+  box-shadow: 0 4px 14px rgba(17, 24, 39, 0.06);
+}
+.msg.assistant .bubble:hover {
+  box-shadow: 0 6px 20px rgba(17, 24, 39, 0.09);
 }
 .gen-img {
   display: block;

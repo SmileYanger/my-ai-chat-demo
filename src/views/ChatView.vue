@@ -1,0 +1,157 @@
+<script setup lang="ts">
+import ChatHeader from '../components/ChatHeader.vue';
+import ChatMessage from '../components/ChatMessage.vue';
+import Composer from '../components/Composer.vue';
+import ImagePreview from '../components/ImagePreview.vue';
+import { useChat } from '../composables/useChat';
+
+const {
+  messages,
+  input,
+  loading,
+  errorMsg,
+  listRef,
+  fileInput,
+  previewUrl,
+  mode,
+  canSend,
+  placeholder,
+  send,
+  stop,
+  clearAll,
+  triggerUpload,
+  handleFileChange,
+  previewImage,
+  closePreview,
+} = useChat();
+</script>
+
+<template>
+  <div class="chat-page">
+    <div class="chat-card">
+      <ChatHeader :loading="loading" @clear="clearAll" />
+
+      <main ref="listRef" class="list">
+        <div v-if="messages.length === 0" class="welcome">
+          <div class="welcome-icon">{{ mode === 'chat' ? '💬' : '🎨' }}</div>
+          <h2>{{ mode === 'chat' ? '开始你的对话' : '描述你的画面' }}</h2>
+          <p>{{ mode === 'chat' ? '输入任何问题，AI 会立刻回复你' : '输入画面描述，AI 帮你画出来' }}</p>
+        </div>
+
+        <ChatMessage
+          v-for="(msg, i) in messages"
+          :key="i"
+          :msg="msg"
+          :loading="loading"
+          :is-last="i === messages.length - 1"
+          @preview="previewImage"
+        />
+
+        <p v-if="errorMsg" class="error">{{ errorMsg }}</p>
+      </main>
+
+      <footer class="footer">
+        <Composer
+          v-model:mode="mode"
+          v-model:input="input"
+          :loading="loading"
+          :can-send="canSend"
+          :placeholder="placeholder"
+          @send="send"
+          @stop="stop"
+          @upload="triggerUpload"
+        />
+        <input ref="fileInput" type="file" accept="image/*" class="hidden-file" @change="handleFileChange" />
+      </footer>
+    </div>
+
+    <ImagePreview v-if="previewUrl" :url="previewUrl" @close="closePreview" />
+  </div>
+</template>
+
+<style scoped>
+.chat-page {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  padding: 8px;
+}
+.chat-card {
+  width: 100%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(20px);
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(102, 126, 234, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 18px;
+}
+.list::-webkit-scrollbar {
+  width: 6px;
+}
+.list::-webkit-scrollbar-thumb {
+  background: #c7d2fe;
+  border-radius: 3px;
+}
+.welcome {
+  text-align: center;
+  margin-top: 90px;
+  color: #6b7280;
+}
+.welcome-icon {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 18px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.14), rgba(118, 75, 162, 0.14));
+  box-shadow:
+    0 10px 26px rgba(102, 126, 234, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.welcome h2 {
+  font-size: 20px;
+  color: #374151;
+  margin: 0 0 8px;
+}
+.welcome p {
+  font-size: 14px;
+  margin: 0;
+}
+.error {
+  color: #ef4444;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  text-align: center;
+  margin: 12px 0;
+}
+.footer {
+  padding: 8px 14px 10px;
+  background: #fff;
+  border-top: 1px solid #f0f1f5;
+}
+.hidden-file {
+  display: none;
+}
+@media (max-width: 600px) {
+  .chat-page {
+    padding: 0;
+  }
+  .chat-card {
+    max-height: none;
+    border-radius: 0;
+  }
+}
+</style>

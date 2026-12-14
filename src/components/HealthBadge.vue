@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, computed } from 'vue';
+
 import { fetchHealth, type HealthInfo } from '../api/health';
 
 type Status = 'checking' | 'online' | 'offline';

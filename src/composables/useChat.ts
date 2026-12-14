@@ -1,23 +1,20 @@
-import { ref, nextTick, computed } from 'vue';
 import { streamChat, generateImages } from '../api';
-import type { ChatItem } from '../types';
 
 // 头像地址：DiceBear 生成的 SVG 头像，稳定可访问，无需本地图片文件
 export const AI_AVATAR = 'https://api.dicebear.com/9.x/bottts/svg?seed=Assistant&backgroundColor=c7d2fe';
 export const USER_AVATAR = 'https://api.dicebear.com/9.x/avataaars/svg?seed=You&backgroundColor=fde68a';
 
-/** 当前模式：对话 / 画图 */
-export type Mode = 'chat' | 'image';
-
+/** 当前模式：对话 / 画图（由 Pinia store 托管） */
 export function useChat() {
-  const messages = ref<ChatItem[]>([]);
+  const { mode } = storeToRefs(useModeStore());
+  const chatStore = useChatStore();
+  const { messages, loading, lastMessage } = storeToRefs(chatStore);
+  const { setLoading, pushMessage, appendToLast, setLastContent, clearMessages } = chatStore;
   const input = ref('');
-  const loading = ref(false);
   const errorMsg = ref('');
   const listRef = ref<HTMLElement | null>(null);
   const fileInput = ref<HTMLInputElement | null>(null);
   const previewUrl = ref('');
-  const mode = ref<Mode>('chat');
 
   let controller: AbortController | null = null;
 
@@ -40,9 +37,9 @@ export function useChat() {
     if (!text || loading.value) return;
 
     errorMsg.value = '';
-    messages.value.push({ role: 'user', content: text });
+    pushMessage({ role: 'user', content: text });
     input.value = '';
-    loading.value = true;
+    setLoading(true);
     await scrollToBottom();
 
     if (mode.value === 'image') {
@@ -56,18 +53,18 @@ export function useChat() {
   async function doGenerateImage(prompt: string) {
     try {
       const images = await generateImages(prompt, 1);
-      messages.value.push({ role: 'assistant', content: '', images });
+      pushMessage({ role: 'assistant', content: '', images });
     } catch (err) {
       errorMsg.value = err instanceof Error ? err.message : '生成失败';
     } finally {
-      loading.value = false;
+      setLoading(false);
       scrollToBottom();
     }
   }
 
   /** 对话分支：流式 + 工具调用 */
   async function doChat() {
-    messages.value.push({ role: 'assistant', content: '' });
+    pushMessage({ role: 'assistant', content: '' });
     controller = new AbortController();
 
     try {
@@ -75,19 +72,16 @@ export function useChat() {
         messages.value.slice(0, -1).map(({ role, content }) => ({ role, content })),
         {
           onDelta: (delta) => {
-            const last = messages.value[messages.value.length - 1];
-            if (last) last.content += delta;
+            appendToLast(delta);
             scrollToBottom();
           },
           onToolStart: (names) => {
-            const last = messages.value[messages.value.length - 1];
-            if (last && !last.content) {
-              last.content = `🔧 正在调用：${names.join(', ')}…`;
+            if (lastMessage.value && !lastMessage.value.content) {
+              setLastContent(`🔧 正在调用：${names.join(', ')}…`);
             }
           },
           onToolResult: (_name, _result) => {
-            const last = messages.value[messages.value.length - 1];
-            if (last) last.content = '';
+            setLastContent('');
           },
           onError: (msg) => {
             errorMsg.value = msg;
@@ -100,7 +94,7 @@ export function useChat() {
         errorMsg.value = err.message;
       }
     } finally {
-      loading.value = false;
+      setLoading(false);
       controller = null;
     }
   }
@@ -110,7 +104,7 @@ export function useChat() {
   }
 
   function clearAll() {
-    messages.value = [];
+    clearMessages();
     errorMsg.value = '';
   }
 
@@ -131,7 +125,7 @@ export function useChat() {
       return;
     }
     const url = URL.createObjectURL(file);
-    messages.value.push({ role: 'user', content: '', images: [{ url, revisedPrompt: '' }] });
+    pushMessage({ role: 'user', content: '', images: [{ url, revisedPrompt: '' }] });
     scrollToBottom();
     target.value = '';
   }

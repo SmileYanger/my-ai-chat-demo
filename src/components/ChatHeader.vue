@@ -11,7 +11,7 @@ defineEmits<{ clear: [] }>();
       <div class="logo">✨</div>
       <div class="brand-text">
         <h1>AI 对话</h1>
-        <span class="sub">在线 · 随时为你服务</span>
+        <span class="sub"><i class="live-dot"></i>在线 · 随时为你服务</span>
       </div>
     </div>
     <div class="actions">
@@ -38,12 +38,31 @@ defineEmits<{ clear: [] }>();
 
 <style scoped>
 .header {
+  position: relative;
+  overflow: hidden;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 24px;
+  padding: 14px 20px;
   color: #fff;
   background: linear-gradient(135deg, var(--primary), var(--primary-2));
+}
+/* 顶部柔光，避免大面积纯渐变的单调 */
+.header::before {
+  content: '';
+  position: absolute;
+  top: -60%;
+  right: 8%;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.35), transparent 70%);
+  pointer-events: none;
+}
+.brand,
+.actions {
+  position: relative;
+  z-index: 1;
 }
 .brand {
   display: flex;
@@ -51,23 +70,40 @@ defineEmits<{ clear: [] }>();
   gap: 12px;
 }
 .logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
   background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: 18px;
 }
 .brand-text h1 {
-  font-size: 17px;
+  font-size: 16px;
   margin: 0;
   font-weight: 600;
 }
 .brand-text .sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
-  opacity: 0.85;
+  opacity: 0.9;
+}
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+  animation: livePulse 2s ease-in-out infinite;
+}
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.85); }
 }
 .actions {
   display: flex;

@@ -1,0 +1,7 @@
+/* 设计系统变量：全局可用，组件内直接用 var(--primary) */
+:root {
+  --primary: #667eea;
+  --primary-2: #764ba2;
+  --user: #f59e0b;
+  --user-2: #ef4444;
+}

@@ -1,0 +1,6 @@
+/* 全局基础样式：由 main.ts 自动引入 */
+html,
+body {
+  margin: 0;
+  padding: 0;
+}

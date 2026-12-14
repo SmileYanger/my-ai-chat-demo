@@ -1,0 +1,14 @@
+/*
+ * Element Plus 主题对齐：
+ * 用 html:root 提高优先级，确保无论样式加载顺序如何都能覆盖默认蓝色。
+ */
+html:root {
+  --el-color-primary: #667eea;
+  --el-color-primary-light-3: #94a5f0;
+  --el-color-primary-light-5: #b3bff5;
+  --el-color-primary-light-7: #d1d8f9;
+  --el-color-primary-light-8: #e0e5fb;
+  --el-color-primary-light-9: #f0f2fd;
+  --el-color-primary-dark-2: #5265bb;
+  --el-border-radius-base: 8px;
+}

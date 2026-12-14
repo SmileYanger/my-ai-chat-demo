@@ -1,20 +1,18 @@
 import type { GeneratedImage } from '../types';
+import { post } from './http';
 
+/**
+ * 生成图片。
+ * silent: true —— 错误由聊天区行内展示，避免和全局提示重复。
+ */
 export async function generateImages(
   prompt: string,
   count = 1
 ): Promise<GeneratedImage[]> {
-  const res = await fetch('/api/image', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt, count }),
-  });
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error?.message || err.error || `生成失败 ${res.status}`);
-  }
-
-  const data = (await res.json()) as { images: GeneratedImage[] };
+  const data = await post<{ images: GeneratedImage[] }>(
+    '/image',
+    { prompt, count },
+    { silent: true }
+  );
   return data.images;
 }
