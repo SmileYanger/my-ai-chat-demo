@@ -13,20 +13,23 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
 
       <el-menu :default-active="activeMenu" :default-openeds="['/settings']" router class="menu">
         <el-menu-item index="/chat">
-          <span>💬 对话</span>
+          <span class="emoji">💌</span>
+          <span class="mi-text">对话</span>
         </el-menu-item>
         <el-menu-item index="/image">
-          <span>🎨 画图</span>
+          <span class="emoji">🎨</span>
+          <span class="mi-text">画图</span>
         </el-menu-item>
         <el-sub-menu index="/settings">
           <template #title>
-            <span>⚙️ 设置</span>
+            <span class="emoji">🧰</span>
+            <span class="mi-text">设置</span>
           </template>
           <el-menu-item index="/settings/general">
-            <span>通用设置</span>
+            <span class="mi-text">通用设置</span>
           </el-menu-item>
           <el-menu-item index="/settings/about">
-            <span>关于</span>
+            <span class="mi-text">关于</span>
           </el-menu-item>
         </el-sub-menu>
       </el-menu>
@@ -103,6 +106,13 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   --el-menu-active-color: #fff;
   --el-menu-hover-bg-color: rgba(255, 255, 255, 0.12);
 }
+/* 菜单里的 emoji 图标：强制彩色 emoji 字体渲染 */
+.emoji {
+  margin-right: 8px;
+  font-size: 15px;
+  line-height: 1;
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+}
 .menu :deep(.el-menu-item) {
   height: 46px;
   line-height: 46px;
@@ -112,6 +122,8 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   font-weight: 500;
   color: rgba(255, 255, 255, 0.82);
   transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
 }
 .menu :deep(.el-menu-item.is-active) {
   background: rgba(255, 255, 255, 0.2);
@@ -133,6 +145,8 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   font-weight: 500;
   color: rgba(255, 255, 255, 0.82);
   transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
 }
 .menu :deep(.el-sub-menu__title:hover) {
   color: #fff;
@@ -179,7 +193,7 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
     width: 64px;
   }
   .brand-name,
-  .menu :deep(.el-menu-item span) {
+  .mi-text {
     display: none;
   }
   .brand {

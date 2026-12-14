@@ -9,7 +9,7 @@ const tabs = [
   <div class="settings-layout">
     <header class="head">
       <div class="head-left">
-        <div class="head-icon">⚙️</div>
+        <div class="head-icon">🧰</div>
         <div>
           <h2>设置</h2>
           <p class="desc">配置模型参数与查看项目信息</p>

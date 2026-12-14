@@ -33,7 +33,7 @@ const {
 
       <main ref="listRef" class="list">
         <div v-if="messages.length === 0" class="welcome">
-          <div class="welcome-icon">{{ mode === 'chat' ? '💬' : '🎨' }}</div>
+          <div class="welcome-icon">{{ mode === 'chat' ? '💌' : '🎨' }}</div>
           <h2>{{ mode === 'chat' ? '开始你的对话' : '描述你的画面' }}</h2>
           <p>{{ mode === 'chat' ? '输入任何问题，AI 会立刻回复你' : '输入画面描述，AI 帮你画出来' }}</p>
         </div>
