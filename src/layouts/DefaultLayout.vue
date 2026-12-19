@@ -1,6 +1,16 @@
 <script setup lang="ts">
+import { useChat } from '../composables/useChat';
 const route = useRoute();
-const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
+const activeMenu = computed(() => route.path);
+const { switchMode } = useChat();
+// 路由 meta.mode 变化时同步到 store（覆盖菜单点击、浏览器后退、刷新直达三种入口）
+watch(
+  () => route.meta.mode,
+  (m) => {
+    if (m === 'chat' || m === 'image') switchMode(m);
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
@@ -14,11 +24,11 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
       </div>
 
       <el-menu :default-active="activeMenu" :default-openeds="['/settings']" router class="menu">
-        <el-menu-item index="/chat">
+        <el-menu-item index="/chat" @click="switchMode('chat')">
           <span class="emoji">💌</span>
           <span class="mi-text">对话</span>
         </el-menu-item>
-        <el-menu-item index="/image">
+        <el-menu-item index="/image" @click="switchMode('image')">
           <span class="emoji">🎨</span>
           <span class="mi-text">画图</span>
         </el-menu-item>
@@ -59,9 +69,17 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   background-size: 200% 200%;
   animation: bgShift 18s ease infinite;
 }
+
 @keyframes bgShift {
-  0%, 100% { background-position: 0 50%; }
-  50% { background-position: 100% 50%; }
+
+  0%,
+  100% {
+    background-position: 0 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
 }
 
 .sidebar {
@@ -72,6 +90,7 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   color: #fff;
   background: linear-gradient(160deg, var(--primary), var(--primary-2));
 }
+
 .brand {
   display: flex;
   align-items: center;
@@ -80,6 +99,7 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   margin: 0 10px 8px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.16);
 }
+
 /* Logo：白玻璃底 + 紫色渐变字 + 旋转流光描边 */
 .logo {
   position: relative;
@@ -98,6 +118,7 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
     transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
     box-shadow 0.35s ease;
 }
+
 /* 外圈流光：用 mask 只保留 2px 描边，再旋转 */
 .logo::before {
   content: '';
@@ -105,13 +126,11 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   inset: -2px;
   padding: 2px;
   border-radius: 15px;
-  background: conic-gradient(
-    from 0deg,
-    rgba(255, 255, 255, 0) 0deg,
-    rgba(255, 255, 255, 0.9) 50deg,
-    rgba(255, 255, 255, 0) 130deg,
-    rgba(255, 255, 255, 0) 360deg
-  );
+  background: conic-gradient(from 0deg,
+      rgba(255, 255, 255, 0) 0deg,
+      rgba(255, 255, 255, 0.9) 50deg,
+      rgba(255, 255, 255, 0) 130deg,
+      rgba(255, 255, 255, 0) 360deg);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -122,6 +141,7 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   mask-composite: exclude;
   animation: logoSpin 4.2s linear infinite;
 }
+
 .logo-text {
   position: relative;
   font-size: 14px;
@@ -132,23 +152,27 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   background-clip: text;
   color: transparent;
 }
+
 .brand:hover .logo {
   transform: rotate(-6deg) scale(1.07);
   box-shadow:
     0 10px 26px rgba(49, 46, 129, 0.42),
     inset 0 1px 0 #fff;
 }
+
 @keyframes logoSpin {
   to {
     transform: rotate(360deg);
   }
 }
+
 .brand-text {
   display: flex;
   flex-direction: column;
   line-height: 1.15;
   min-width: 0;
 }
+
 .brand-name {
   font-size: 15.5px;
   font-weight: 700;
@@ -158,6 +182,7 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   background-clip: text;
   color: transparent;
 }
+
 .menu {
   flex: 1;
   border-right: none;
@@ -168,6 +193,7 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   --el-menu-active-color: #fff;
   --el-menu-hover-bg-color: rgba(255, 255, 255, 0.12);
 }
+
 /* 菜单里的 emoji 图标：强制彩色 emoji 字体渲染 */
 .emoji {
   margin-right: 8px;
@@ -175,6 +201,7 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   line-height: 1;
   font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
 }
+
 .menu :deep(.el-menu-item) {
   height: 46px;
   line-height: 46px;
@@ -187,16 +214,19 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   display: flex;
   align-items: center;
 }
+
 .menu :deep(.el-menu-item.is-active) {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
   font-weight: 600;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
+
 .menu :deep(.el-menu-item:not(.is-active):hover) {
   color: #fff;
   background: rgba(255, 255, 255, 0.12);
 }
+
 /* 二级菜单：父级标题与内嵌子项 */
 .menu :deep(.el-sub-menu__title) {
   height: 46px;
@@ -210,16 +240,20 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   display: flex;
   align-items: center;
 }
+
 .menu :deep(.el-sub-menu__title:hover) {
   color: #fff;
   background: rgba(255, 255, 255, 0.12);
 }
+
 .menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
   color: #fff;
 }
+
 .menu :deep(.el-menu--inline) {
   background: transparent;
 }
+
 .menu :deep(.el-menu--inline .el-menu-item) {
   height: 40px;
   line-height: 40px;
@@ -227,6 +261,7 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   padding-left: 42px !important;
   font-size: 13.5px;
 }
+
 .sidebar-footer {
   padding: 12px 16px;
   font-size: 12px;
@@ -245,6 +280,7 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
 .fade-leave-active {
   transition: opacity 0.18s ease;
 }
+
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
@@ -254,10 +290,12 @@ const activeMenu = computed(() => '/' + (route.path.split('/')[1] ?? ''));
   .sidebar {
     width: 64px;
   }
+
   .brand-text,
   .mi-text {
     display: none;
   }
+
   .brand {
     justify-content: center;
     padding: 18px 0;

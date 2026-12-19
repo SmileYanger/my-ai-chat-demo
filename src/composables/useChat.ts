@@ -1,5 +1,4 @@
 import { streamChat, generateImages } from '../api';
-import type { Mode } from '../types';
 
 // 头像地址：DiceBear 生成的 SVG 头像，稳定可访问，无需本地图片文件
 export const AI_AVATAR = 'https://api.dicebear.com/9.x/bottts/svg?seed=Assistant&backgroundColor=c7d2fe';
@@ -7,11 +6,9 @@ export const USER_AVATAR = 'https://api.dicebear.com/9.x/avataaars/svg?seed=You&
 
 /** 当前模式：对话 / 画图（由路由 meta.mode 决定） */
 export function useChat() {
-  const route = useRoute();
-  const mode = computed<Mode>(() => (route.meta.mode as Mode | undefined) ?? 'chat');
   const chatStore = useChatStore();
-  const { messages, loading, lastMessage } = storeToRefs(chatStore);
-  const { setLoading, pushMessage, appendToLast, setLastContent, clearMessages } = chatStore;
+  const { sessions, loading, lastMessage,modeType } = storeToRefs(chatStore);
+  const { setLoading, pushMessage, appendToLast, setLastContent, clearMessages ,switchMode} = chatStore;
   const input = ref('');
   const errorMsg = ref('');
   const listRef = ref<HTMLElement | null>(null);
@@ -23,7 +20,7 @@ export function useChat() {
   const canSend = computed(() => input.value.trim().length > 0 && !loading.value);
 
   const placeholder = computed(() =>
-    mode.value === 'chat' ? '输入消息，Enter 发送，Shift+Enter 换行' : '描述你想要的画面，Enter 生成'
+    modeType.value === 'chat' ? '输入消息，Enter 发送，Shift+Enter 换行' : '描述你想要的画面，Enter 生成'
   );
 
   async function scrollToBottom() {
@@ -44,7 +41,7 @@ export function useChat() {
     setLoading(true);
     await scrollToBottom();
 
-    if (mode.value === 'image') {
+    if (modeType.value === 'image') {
       await doGenerateImage(text);
     } else {
       await doChat();
@@ -71,7 +68,7 @@ export function useChat() {
 
     try {
       await streamChat(
-        messages.value.slice(0, -1).map(({ role, content }) => ({ role, content })),
+        sessions.value[modeType.value].slice(0, -1).map(({ role, content }) => ({ role, content })),
         {
           onDelta: (delta) => {
             appendToLast(delta);
@@ -141,14 +138,14 @@ export function useChat() {
   }
 
   return {
-    messages,
+    sessions,
     input,
     loading,
     errorMsg,
     listRef,
     fileInput,
     previewUrl,
-    mode,
+    modeType,
     canSend,
     placeholder,
     scrollToBottom,
@@ -159,5 +156,6 @@ export function useChat() {
     handleFileChange,
     previewImage,
     closePreview,
+    switchMode
   };
 }

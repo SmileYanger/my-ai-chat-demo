@@ -1,4 +1,4 @@
-import type { ChatItem } from '../types';
+import type { ChatItem, Mode } from '../types';
 
 /**
  * 聊天内容 store。
@@ -6,40 +6,57 @@ import type { ChatItem } from '../types';
  * - 所有写操作收敛到 action 中，组件只读、不直接改 state
  */
 export const useChatStore = defineStore('chat', () => {
-  const messages = ref<ChatItem[]>([]);
-  const loading = ref(false);
+  //俩个模式各一份独立的数据
+  /**
+   * 这里的Record是ts内置的类型， 用来描述键值对对象，建是mode,值是ChatItem[]
+   * 每个mode对应一个消息列表
+   */
+  const sessions = ref<Record<Mode, ChatItem[]>>({ chat: [], image: [] });
+  const loadingMap = ref<Record<Mode, boolean>>({ chat: false, image: false })
+  const modeType = ref<Mode>('chat');
 
   /** 最后一条消息，流式追加时常用 */
-  const lastMessage = computed(() => messages.value[messages.value.length - 1]);
-
+  const lastMessage = computed(() => {
+    const list = sessions.value[modeType.value];
+    return list[list.length - 1]
+  });
+  const loading = computed(() => loadingMap.value[modeType.value]);
+  //切换modeType
+  function switchMode(mode: Mode) {
+    modeType.value = mode;
+  }
   function setLoading(value: boolean) {
-    loading.value = value;
+    loadingMap.value[modeType.value] = value
   }
 
-  function pushMessage(item: ChatItem) {
-    messages.value.push(item);
+  function pushMessage(item: ChatItem,) {
+    sessions.value[modeType.value].push(item)
   }
 
   /** 流式增量追加到最新一条 */
-  function appendToLast(delta: string) {
-    const last = lastMessage.value;
+  function appendToLast(delta: string,) {
+    const list = sessions.value[modeType.value];
+    const last = list[list.length - 1];
     if (last) last.content += delta;
   }
 
   /** 整体覆盖最新一条的内容 */
-  function setLastContent(content: string) {
-    const last = lastMessage.value;
+  function setLastContent(content: string,) {
+    const list = sessions.value[modeType.value];
+    const last = list[list.length - 1];
     if (last) last.content = content;
   }
 
   function clearMessages() {
-    messages.value = [];
+    sessions.value[modeType.value] = [];
   }
 
   return {
-    messages,
+    sessions,
     loading,
+    modeType,
     lastMessage,
+    switchMode,
     setLoading,
     pushMessage,
     appendToLast,
