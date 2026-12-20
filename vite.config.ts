@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import vueDevTools from 'vite-plugin-vue-devtools';
 import AutoImport from 'unplugin-auto-import/vite';
 import Components from 'unplugin-vue-components/vite';
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers';
@@ -7,6 +8,9 @@ import { ElementPlusResolver } from 'unplugin-vue-components/resolvers';
 export default defineConfig({
   plugins: [
     vue(),
+    // Vue DevTools 内嵌版：开发时页面左下角出现悬浮入口，可检查组件/Pinia/路由
+    // 仅在 vite dev 下生效，build 产物不会包含
+    vueDevTools(),
     // 自动引入 Vue / Pinia / Vue Router API 与 src/stores 下的 store
     AutoImport({
       imports: ['vue', 'pinia', 'vue-router'],

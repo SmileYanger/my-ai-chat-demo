@@ -8,8 +8,8 @@ export const USER_AVATAR = 'https://api.dicebear.com/9.x/avataaars/svg?seed=You&
 /** 当前模式：对话 / 画图（由路由 meta.mode 决定） */
 export function useChat() {
   const chatStore = useChatStore();
-  const { sessions, loading, lastMessage,modeType } = storeToRefs(chatStore);
-  const { setLoading, pushMessage, appendToLast, setLastContent, clearMessages ,switchMode} = chatStore;
+  const { sessions, loading, lastMessage, modeType } = storeToRefs(chatStore);
+  const { setLoading, pushMessage, appendToLast, setLastContent, clearMessages, switchMode } = chatStore;
   const input = ref('');
   const errorMsg = ref('');
   const listRef = ref<HTMLElement | null>(null);
@@ -19,7 +19,13 @@ export function useChat() {
   let controller: AbortController | null = null;
 
   const canSend = computed(() => input.value.trim().length > 0 && !loading.value);
-
+  /** 是否显示独立的“等待首字”三点指示器：loading 中且桶里最后一条仍是 user */
+  const showTyping = computed(() => {
+    if (!loading.value || modeType.value !== Mode.CHAT) return false;
+    const list = sessions.value[modeType.value];
+    const last = list[list.length - 1];
+    return !!last && last.role === 'user';
+  });
   const placeholder = computed(() =>
     modeType.value === Mode.CHAT ? '输入消息，Enter 发送，Shift+Enter 换行' : '描述你想要的画面，Enter 生成'
   );
@@ -64,20 +70,31 @@ export function useChat() {
 
   /** 对话分支：流式 + 工具调用 */
   async function doChat() {
-    pushMessage({ role: 'assistant', content: '' });
     controller = new AbortController();
-
+    // AI 消息改为“收到第一个事件时”才创建，这个标志保证整个流只 push 一次
+    let assistantAdded = false;
     try {
       await streamChat(
-        sessions.value[modeType.value].slice(0, -1).map(({ role, content }) => ({ role, content })),
+        sessions.value[modeType.value].map(({ role, content }) => ({ role, content })),
         {
           onDelta: (delta) => {
-            appendToLast(delta);
+            if (!assistantAdded) {
+              pushMessage({ role: 'assistant', content: delta });
+              assistantAdded = true;
+            } else {
+              appendToLast(delta);
+            }
             scrollToBottom();
           },
           onToolStart: (names) => {
-            if (lastMessage.value && !lastMessage.value.content) {
-              setLastContent(`🔧 正在调用：${names.join(', ')}…`);
+            const tip = `🔧 正在调用：${names.join(', ')}…`;
+            if (!assistantAdded) {
+              // 模型可能还没吐正文就先请求工具，同样按需创建这一条消息
+              pushMessage({ role: 'assistant', content: tip });
+              assistantAdded = true;
+            } else if (!lastMessage.value?.content) {
+              // 已有空消息占位时才写提示，避免覆盖已经流出的正文（保留旧逻辑的判断）
+              setLastContent(tip);
             }
           },
           onToolResult: (_name, _result) => {
@@ -149,6 +166,7 @@ export function useChat() {
     modeType,
     canSend,
     placeholder,
+    showTyping,
     scrollToBottom,
     send,
     stop,

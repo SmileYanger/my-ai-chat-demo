@@ -3,7 +3,7 @@ import ChatHeader from '../components/ChatHeader.vue';
 import ChatMessage from '../components/ChatMessage.vue';
 import Composer from '../components/Composer.vue';
 import ImagePreview from '../components/ImagePreview.vue';
-import { useChat } from '../composables/useChat';
+import { useChat, AI_AVATAR } from '../composables/useChat';
 import { Mode } from '../types/index';
 const {
   sessions,
@@ -14,6 +14,7 @@ const {
   modeType,
   canSend,
   placeholder,
+  showTyping,
   send,
   stop,
   clearAll,
@@ -44,6 +45,16 @@ const {
           :is-last="i === sessions[modeType].length - 1"
           @preview="previewImage"
         />
+
+        <!-- 等待 AI 首条消息时的纯 UI 指示器：只由 loading 驱动，不写入 sessions -->
+        <div v-if="showTyping" class="typing-row">
+          <div class="typing-avatar">
+            <img :src="AI_AVATAR" alt="AI" />
+          </div>
+          <div class="typing-bubble">
+            <span class="dots"><i></i><i></i><i></i></span>
+          </div>
+        </div>
 
         <p v-if="errorMsg" class="error">{{ errorMsg }}</p>
       </main>
@@ -142,6 +153,78 @@ const {
 }
 .hidden-file {
   display: none;
+}
+.typing-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+  animation: typingFadeUp 0.3s ease;
+}
+.typing-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  padding: 2.5px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  box-shadow: 0 3px 8px rgba(102, 126, 234, 0.35);
+}
+.typing-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #fff;
+  display: block;
+}
+.typing-bubble {
+  padding: 12px 16px;
+  border-radius: 16px;
+  border-bottom-left-radius: 5px;
+  background: #fff;
+  border: 1px solid #eef0f5;
+  box-shadow: 0 4px 14px rgba(17, 24, 39, 0.06);
+}
+.typing-bubble .dots {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px 0;
+}
+.typing-bubble .dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c7d2fe;
+  animation: typingBlink 1.2s infinite;
+}
+.typing-bubble .dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.typing-bubble .dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes typingBlink {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes typingFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @media (max-width: 600px) {
   .chat-page {
