@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useChat } from '../composables/useChat';
+import { Mode } from '../types/index';
 const route = useRoute();
 const activeMenu = computed(() => route.path);
 const { switchMode } = useChat();
@@ -7,7 +8,8 @@ const { switchMode } = useChat();
 watch(
   () => route.meta.mode,
   (m) => {
-    if (m === 'chat' || m === 'image') switchMode(m);
+    if(Object.values(Mode).includes(m as Mode))
+    switchMode(m as Mode);
   },
   { immediate: true },
 );
@@ -24,11 +26,11 @@ watch(
       </div>
 
       <el-menu :default-active="activeMenu" :default-openeds="['/settings']" router class="menu">
-        <el-menu-item index="/chat" @click="switchMode('chat')">
+        <el-menu-item index="/chat" @click="switchMode(Mode.CHAT)">
           <span class="emoji">💌</span>
           <span class="mi-text">对话</span>
         </el-menu-item>
-        <el-menu-item index="/image" @click="switchMode('image')">
+        <el-menu-item index="/image" @click="switchMode(Mode.IMAGE)">
           <span class="emoji">🎨</span>
           <span class="mi-text">画图</span>
         </el-menu-item>

@@ -1,4 +1,5 @@
 import { streamChat, generateImages } from '../api';
+import { Mode } from '../types';
 
 // 头像地址：DiceBear 生成的 SVG 头像，稳定可访问，无需本地图片文件
 export const AI_AVATAR = 'https://api.dicebear.com/9.x/bottts/svg?seed=Assistant&backgroundColor=c7d2fe';
@@ -20,7 +21,7 @@ export function useChat() {
   const canSend = computed(() => input.value.trim().length > 0 && !loading.value);
 
   const placeholder = computed(() =>
-    modeType.value === 'chat' ? '输入消息，Enter 发送，Shift+Enter 换行' : '描述你想要的画面，Enter 生成'
+    modeType.value === Mode.CHAT ? '输入消息，Enter 发送，Shift+Enter 换行' : '描述你想要的画面，Enter 生成'
   );
 
   async function scrollToBottom() {

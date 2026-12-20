@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 import DefaultLayout from '../layouts/DefaultLayout.vue';
-
+import { Mode } from '../types/index';
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
@@ -12,13 +12,13 @@ const routes: RouteRecordRaw[] = [
         path: 'chat',
         name: 'chat',
         component: () => import('../views/ChatView.vue'),
-        meta: { title: 'AI 对话', mode: 'chat' },
+        meta: { title: 'AI 对话', mode: Mode.CHAT },
       },
       {
         path: 'image',
         name: 'image',
         component: () => import('../views/ChatView.vue'),
-        meta: { title: 'AI 画图', mode: 'image' },
+        meta: { title: 'AI 画图', mode: Mode.IMAGE },
       },
       {
         path: 'settings',

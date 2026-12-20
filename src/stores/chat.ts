@@ -1,4 +1,4 @@
-import type { ChatItem, Mode } from '../types';
+import { ChatItem, Mode } from '../types';
 
 /**
  * 聊天内容 store。
@@ -13,7 +13,7 @@ export const useChatStore = defineStore('chat', () => {
    */
   const sessions = ref<Record<Mode, ChatItem[]>>({ chat: [], image: [] });
   const loadingMap = ref<Record<Mode, boolean>>({ chat: false, image: false })
-  const modeType = ref<Mode>('chat');
+  const modeType = ref<Mode>(Mode.CHAT);
 
   /** 最后一条消息，流式追加时常用 */
   const lastMessage = computed(() => {
