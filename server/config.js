@@ -1,4 +1,9 @@
-import 'dotenv/config'
+import dotenv from 'dotenv'
+import {fileURLToPath} from 'node:url'
+import {dirname,join} from 'node:path'
+//显示加在本文件所在目录下的.env文件，不依赖启动node时的工作目录
+const __dirname = dirname(fileURLToPath(import.meta.url))
+dotenv.config({path:join(__dirname,'.env')})
 
 /**
  * 集中管理环境变量与运行时配置。
