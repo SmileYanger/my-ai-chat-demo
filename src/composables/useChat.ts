@@ -8,10 +8,18 @@ export const USER_AVATAR = 'https://api.dicebear.com/9.x/avataaars/svg?seed=You&
 /** 当前模式：对话 / 画图（由路由 meta.mode 决定） */
 export function useChat() {
   const chatStore = useChatStore();
-  const { sessions, loading, lastMessage, modeType } = storeToRefs(chatStore);
-  const { setLoading, pushMessage, appendToLast, setLastContent, clearMessages, switchMode } = chatStore;
+  const { sessions, loading, lastMessage, modeType, errorMsg } = storeToRefs(chatStore);
+  const {
+    setLoading,
+    pushMessage,
+    appendToLast,
+    setLastContent,
+    clearMessages,
+    switchMode,
+    setError,
+    clearError,
+  } = chatStore;
   const input = ref('');
-  const errorMsg = ref('');
   const listRef = ref<HTMLElement | null>(null);
   const fileInput = ref<HTMLInputElement | null>(null);
   const previewUrl = ref('');
@@ -42,26 +50,29 @@ export function useChat() {
     const text = input.value.trim();
     if (!text || loading.value) return;
 
-    errorMsg.value = '';
+    // 快照发起时的模式：/chat 与 /image 复用同一个 ChatView 实例，
+    // 即使请求途中切换路由，错误等异步结果仍写回发起请求的模式桶，不串到当前界面
+    const sendMode = modeType.value;
+    clearError(sendMode);
     pushMessage({ role: 'user', content: text });
     input.value = '';
     setLoading(true);
     await scrollToBottom();
 
-    if (modeType.value === 'image') {
-      await doGenerateImage(text);
+    if (sendMode === Mode.IMAGE) {
+      await doGenerateImage(text, sendMode);
     } else {
-      await doChat();
+      await doChat(sendMode);
     }
   }
 
   /** 画图分支：一次性返回，无流式 */
-  async function doGenerateImage(prompt: string) {
+  async function doGenerateImage(prompt: string, mode: Mode) {
     try {
       const images = await generateImages(prompt, 1);
       pushMessage({ role: 'assistant', content: '', images });
     } catch (err) {
-      errorMsg.value = err instanceof Error ? err.message : '生成失败';
+      setError(err instanceof Error ? err.message : '生成失败', mode);
     } finally {
       setLoading(false);
       scrollToBottom();
@@ -69,13 +80,13 @@ export function useChat() {
   }
 
   /** 对话分支：流式 + 工具调用 */
-  async function doChat() {
+  async function doChat(mode: Mode) {
     controller = new AbortController();
     // AI 消息改为“收到第一个事件时”才创建，这个标志保证整个流只 push 一次
     let assistantAdded = false;
     try {
       await streamChat(
-        sessions.value[modeType.value].map(({ role, content }) => ({ role, content })),
+        sessions.value[mode].map(({ role, content }) => ({ role, content })),
         {
           onDelta: (delta) => {
             if (!assistantAdded) {
@@ -101,14 +112,14 @@ export function useChat() {
             setLastContent('');
           },
           onError: (msg) => {
-            errorMsg.value = msg;
+            setError(msg, mode);
           },
         },
         controller.signal
       );
     } catch (err) {
       if (err instanceof Error && err.name !== 'AbortError') {
-        errorMsg.value = err.message;
+        setError(err.message, mode);
       }
     } finally {
       setLoading(false);
@@ -122,7 +133,7 @@ export function useChat() {
 
   function clearAll() {
     clearMessages();
-    errorMsg.value = '';
+    clearError();
   }
 
   function triggerUpload() {
@@ -134,11 +145,11 @@ export function useChat() {
     const file = target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      errorMsg.value = '只能上传图片文件';
+      setError('只能上传图片文件');
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      errorMsg.value = '图片不能超过 10MB';
+      setError('图片不能超过 10MB');
       return;
     }
     const url = URL.createObjectURL(file);
