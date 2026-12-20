@@ -56,6 +56,7 @@ const {
           :loading="loading"
           :can-send="canSend"
           :placeholder="placeholder"
+          :modeType="modeType"
           @send="send"
           @stop="stop"
           @upload="triggerUpload"

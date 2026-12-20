@@ -94,6 +94,16 @@ onBeforeUnmount(() => {
 .health-wrap {
   position: relative;
 }
+/* 透明“悬停桥”：填满徽章与详情卡之间的 8px 间隙，
+   鼠标从徽章移向详情卡经过间隙时，仍算悬停在组件上，卡片不会提前消失 */
+.health-wrap::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 100%;
+  height: 10px;
+}
 .badge {
   display: inline-flex;
   align-items: center;
@@ -113,6 +123,7 @@ onBeforeUnmount(() => {
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
   transition: all 0.2s ease;
   font-family: inherit;
+  z-index: 999;
 }
 .badge:hover {
   background: rgba(255, 255, 255, 0.28);
@@ -163,7 +174,7 @@ onBeforeUnmount(() => {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  z-index: 50;
+  z-index: 50000;
   min-width: 220px;
   padding: 12px 14px;
   background: #fff;

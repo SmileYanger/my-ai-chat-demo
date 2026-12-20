@@ -39,7 +39,8 @@ defineEmits<{ clear: [] }>();
 <style scoped>
 .header {
   position: relative;
-  overflow: hidden;
+  /* 不设 overflow:hidden：否则会裁掉 HealthBadge 向下弹出的详情卡；
+     顶部圆角由父级 .chat-card 的 border-radius + overflow:hidden 负责 */
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -47,16 +48,13 @@ defineEmits<{ clear: [] }>();
   color: #fff;
   background: linear-gradient(135deg, var(--primary), var(--primary-2));
 }
-/* 顶部柔光，避免大面积纯渐变的单调 */
+/* 顶部柔光：渐变限制在 header 自身盒内，不再伸出盒外，因此无需父级 overflow:hidden 裁剪 */
 .header::before {
   content: '';
   position: absolute;
-  top: -60%;
-  right: 8%;
-  width: 260px;
-  height: 260px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.35), transparent 70%);
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 88% -30%, rgba(255, 255, 255, 0.35), transparent 60%);
   pointer-events: none;
 }
 .brand,
