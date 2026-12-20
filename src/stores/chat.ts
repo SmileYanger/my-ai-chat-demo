@@ -8,7 +8,7 @@ import { ChatItem, Mode } from '../types';
 export const useChatStore = defineStore('chat', () => {
   //俩个模式各一份独立的数据
   /**
-   * 这里的Record是ts内置的类型， 用来描述键值对对象，建是mode,值是ChatItem[]
+   * 这里的Record是ts内置的类型， 用来描述键值对对象 ，建是mode,值是ChatItem[]
    * 每个mode对应一个消息列表
    */
   const sessions = ref<Record<Mode, ChatItem[]>>({ chat: [], image: [] });

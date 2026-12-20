@@ -8,7 +8,7 @@ const { switchMode } = useChat();
 watch(
   () => route.meta.mode,
   (m) => {
-    if(Object.values(Mode).includes(m as Mode))
+    if(Object.values(Mode).includes(m as Mode))//告诉它m就是Mode类型
     switchMode(m as Mode);
   },
   { immediate: true },

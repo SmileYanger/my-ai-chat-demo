@@ -10,8 +10,6 @@ const {
   input,
   loading,
   errorMsg,
-  listRef,
-  fileInput,
   previewUrl,
   modeType,
   canSend,
