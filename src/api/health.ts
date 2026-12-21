@@ -19,7 +19,7 @@ export interface HealthInfo {
  */
 export async function fetchHealth(): Promise<HealthInfo | null> {
   try {
-    return await get<HealthInfo>('/health', { timeout: 5000, silent: true });
+    return await get<HealthInfo>('/health', { timeout: 50000, silent: true });
   } catch {
     return null;
   }

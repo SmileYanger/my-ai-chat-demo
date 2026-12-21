@@ -1,5 +1,5 @@
 import { streamChat, generateImages } from '../api';
-import { Mode,placeholderTxt } from '../constants';
+import { Mode, placeholderTxt } from '../constants';
 
 
 
@@ -24,7 +24,7 @@ export function useChat() {
   const fileInput = ref<HTMLInputElement | null>(null);
   const previewUrl = ref('');
 
-/** 每个模式各自持有取消器，key 是模式；请求结束时从 Map 移除 */
+  /** 每个模式各自持有取消器，key 是模式；请求结束时从 Map 移除 */
   let controllers = new Map<Mode, AbortController>();
   // 是否可以发送：非空且未加载中
   const canSend = computed(() => input.value.trim().length > 0 && !loading.value);
@@ -83,16 +83,14 @@ export function useChat() {
 
   /** 对话分支：流式 + 工具调用 */
   async function doChat(mode: Mode) {
-    //AbortController是浏览器原生API,用来取消异步请求（fetch）部分异步操作，避免内存泄漏 例如，在切换路由时，需要取消当前路由的请求，避免请求结果写回当前路由的桶，导致错误显示
+    //AbortController是浏览器原生API,用来取消异步请求（fetch）部分异步操作，避免内存泄漏 例如，在切换路由时，需要取消当前路由的请求，避免请求结果写回当前路由的桶，导致错误显示     **保存每个模式对应的 AbortController**，方便随时取消对应正在跑的流式请求
     controllers.set(mode, new AbortController());
-    // 本次流绑定的助手消息 id：替代旧的布尔 assistantAdded。
     // null = 还没有创建助手气泡；有值 = 后续所有增量都按这个 id 写回同一条消息
     let assistantId: string | null = null;
-    const history = sessions.value[mode].filter(m =>
-      m.content.trim() !== ''
-    ).map(({ role, content }) =>
-      ({ role, content })
-    )
+    //找到历史记录中非空消息
+    const history = sessions.value[mode]
+      .filter(m => m.content.trim())
+      .map(({ role, content }) => ({ role, content }))//只传递role和content
     try {
       await streamChat(
         history,
@@ -100,9 +98,9 @@ export function useChat() {
           //文字增量处理
           onDelta: (delta) => {
             if (!assistantId) {
-             //第一个文字事件菜创建冒泡，store返回带id的完整消息
-             const currentMessage = pushMessage({ role: 'assistant', content: delta },mode);
-             assistantId = currentMessage.id;
+              //第一个文字事件菜创建冒泡，store返回带id的完整消息
+              const currentMessage = pushMessage({ role: 'assistant', content: delta }, mode);
+              assistantId = currentMessage.id;
             } else {
               // 之后的增量按 id 精确追加，不再依赖“最后一条”
               appendToMessage(assistantId, delta, mode);
@@ -110,6 +108,7 @@ export function useChat() {
             scrollToBottom();
           },
           //工具调用处理
+        //因为第一个事件不一定是文字，模型可能先掉工具（比如天气）这时先到tool_start而不是onDelta
           onToolStart: (names) => {
             const tip = `🔧 正在调用：${names.join(', ')}…`;
             if (!assistantId) {
@@ -145,16 +144,13 @@ export function useChat() {
       // 无论是否取消信号，都设置 loading 为 false
       // 这样，用户点击发送按钮时，会触发新的请求，而不是继续当前请求
       // 而不是继续当前请求，会导致当前请求的错误信息显示在当前路由的桶里
-      setLoading(false,mode);
+      setLoading(false, mode);
       controllers.delete(mode);
     }
   }
-
-
-
   function stop() {
     // 停止按钮只在当前模式 loading 时出现，所以中止当前查看模式的请求
-  controllers.get(modeType.value)?.abort();
+    controllers.get(modeType.value)?.abort();
   }
 
   function clearAll() {
@@ -172,15 +168,15 @@ export function useChat() {
     const mode = modeType.value;
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setError('只能上传图片文件',mode);
+      setError('只能上传图片文件', mode);
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      setError('图片不能超过 10MB',mode);
+      setError('图片不能超过 10MB', mode);
       return;
     }
     const url = URL.createObjectURL(file);
-    pushMessage({ role: 'user', content: '', images: [{ url, revisedPrompt: '' }] },mode);
+    pushMessage({ role: 'user', content: '', images: [{ url, revisedPrompt: '' }] }, mode);
     scrollToBottom();
     target.value = '';
   }
