@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 import DefaultLayout from '../layouts/DefaultLayout.vue';
-import { Mode } from '../types/index';
+import { Mode } from '../constants';
 const routes: RouteRecordRaw[] = [
   {
     path: '/',

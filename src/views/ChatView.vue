@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import ChatHeader from '../components/ChatHeader.vue';
 import ChatMessage from '../components/ChatMessage.vue';
-import Composer from '../components/Composer.vue';
+import Composer from '../components/ChatFooter.vue';
 import ImagePreview from '../components/ImagePreview.vue';
-import { useChat, AI_AVATAR } from '../composables/useChat';
-import { Mode } from '../types/index';
+import {AI_AVATAR,Mode,chatDesc,imgDesc } from '../constants';
+import {useChat}  from '../composables/useChat';
 const {
   sessions,
   input,
@@ -33,13 +33,13 @@ const {
       <main ref="listRef" class="list">
         <div v-if="sessions[modeType].length === 0" class="welcome">
           <div class="welcome-icon">{{ modeType === Mode.CHAT ? '💌' : '🎨' }}</div>
-          <h2>{{ modeType === Mode.CHAT ? '开始你的对话' : '描述你的画面' }}</h2>
-          <p>{{ modeType === Mode.CHAT ? '输入任何问题，AI 会立刻回复你' : '输入画面描述，AI 帮你画出来' }}</p>
+          <h2>{{ modeType === Mode.CHAT ? chatDesc.title : imgDesc.title }}</h2>
+          <p>{{ modeType === Mode.CHAT ? chatDesc.subtitle : imgDesc.subtitle }}</p>
         </div>
 
         <ChatMessage
           v-for="(msg, i) in sessions[modeType]"
-          :key="i"
+          :key="msg.id"
           :msg="msg"
           :loading="loading"
           :is-last="i === sessions[modeType].length - 1"

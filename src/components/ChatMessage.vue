@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { AI_AVATAR, USER_AVATAR } from '../composables/useChat';
-import type { ChatItem } from '../types/index.ts';
+import { AI_AVATAR, USER_AVATAR,type ChatItem } from '../constants';
 
 defineProps<{ msg: ChatItem; loading: boolean; isLast: boolean }>();
 defineEmits<{ preview: [url: string] }>();

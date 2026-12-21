@@ -11,9 +11,10 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    ChatFooter: typeof import('./components/ChatFooter.vue')['default']
     ChatHeader: typeof import('./components/ChatHeader.vue')['default']
     ChatMessage: typeof import('./components/ChatMessage.vue')['default']
-    Composer: typeof import('./components/Composer.vue')['default']
+    Composer: typeof import('./components/ChatFooter.vue')['default']
     ElButton: typeof import('element-plus/es')['ElButton']
     ElCard: typeof import('element-plus/es')['ElCard']
     ElForm: typeof import('element-plus/es')['ElForm']

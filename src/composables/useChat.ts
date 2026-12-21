@@ -1,32 +1,34 @@
 import { streamChat, generateImages } from '../api';
-import { Mode } from '../types';
+import { Mode,placeholderTxt } from '../constants';
 
-// 头像地址：DiceBear 生成的 SVG 头像，稳定可访问，无需本地图片文件
-export const AI_AVATAR = 'https://api.dicebear.com/9.x/bottts/svg?seed=Assistant&backgroundColor=c7d2fe';
-export const USER_AVATAR = 'https://api.dicebear.com/9.x/avataaars/svg?seed=You&backgroundColor=fde68a';
+
 
 /** 当前模式：对话 / 画图（由路由 meta.mode 决定） */
 export function useChat() {
   const chatStore = useChatStore();
-  const { sessions, loading, lastMessage, modeType, errorMsg } = storeToRefs(chatStore);
+  const { sessions, loading, modeType, errorMsg } = storeToRefs(chatStore);
   const {
     setLoading,
     pushMessage,
-    appendToLast,
-    setLastContent,
+    appendToMessage,
+    setMessageContent,
+    getMessageById,
     clearMessages,
     switchMode,
     setError,
     clearError,
   } = chatStore;
+
   const input = ref('');
   const listRef = ref<HTMLElement | null>(null);
   const fileInput = ref<HTMLInputElement | null>(null);
   const previewUrl = ref('');
 
-  let controller: AbortController | null = null;
-
+/** 每个模式各自持有取消器，key 是模式；请求结束时从 Map 移除 */
+  let controllers = new Map<Mode, AbortController>();
+  // 是否可以发送：非空且未加载中
   const canSend = computed(() => input.value.trim().length > 0 && !loading.value);
+
   /** 是否显示独立的“等待首字”三点指示器：loading 中且桶里最后一条仍是 user */
   const showTyping = computed(() => {
     if (!loading.value || modeType.value !== Mode.CHAT) return false;
@@ -35,7 +37,7 @@ export function useChat() {
     return !!last && last.role === 'user';
   });
   const placeholder = computed(() =>
-    modeType.value === Mode.CHAT ? '输入消息，Enter 发送，Shift+Enter 换行' : '描述你想要的画面，Enter 生成'
+    modeType.value === Mode.CHAT ? placeholderTxt.chat : placeholderTxt.img
   );
 
   async function scrollToBottom() {
@@ -54,9 +56,9 @@ export function useChat() {
     // 即使请求途中切换路由，错误等异步结果仍写回发起请求的模式桶，不串到当前界面
     const sendMode = modeType.value;
     clearError(sendMode);
-    pushMessage({ role: 'user', content: text });
+    pushMessage({ role: 'user', content: text }, sendMode);
     input.value = '';
-    setLoading(true);
+    setLoading(true, sendMode);
     await scrollToBottom();
 
     if (sendMode === Mode.IMAGE) {
@@ -70,53 +72,61 @@ export function useChat() {
   async function doGenerateImage(prompt: string, mode: Mode) {
     try {
       const images = await generateImages(prompt, 1);
-      pushMessage({ role: 'assistant', content: '', images });
+      pushMessage({ role: 'assistant', content: '', images }, mode);
     } catch (err) {
       setError(err instanceof Error ? err.message : '生成失败', mode);
     } finally {
-      setLoading(false);
+      setLoading(false, mode);
       scrollToBottom();
     }
   }
 
   /** 对话分支：流式 + 工具调用 */
   async function doChat(mode: Mode) {
-    //AbortController是浏览器原生API,用来取消异步请求（fetch）部分异步操作，避免内存泄漏
-    // 例如，在切换路由时，需要取消当前路由的请求，避免请求结果写回当前路由的桶，导致错误显示
-    controller = new AbortController();
-    // AI 消息改为“收到第一个事件时”才创建，这个标志保证整个流只 push 一次
-    let assistantAdded = false;
+    //AbortController是浏览器原生API,用来取消异步请求（fetch）部分异步操作，避免内存泄漏 例如，在切换路由时，需要取消当前路由的请求，避免请求结果写回当前路由的桶，导致错误显示
+    controllers.set(mode, new AbortController());
+    // 本次流绑定的助手消息 id：替代旧的布尔 assistantAdded。
+    // null = 还没有创建助手气泡；有值 = 后续所有增量都按这个 id 写回同一条消息
+    let assistantId: string | null = null;
+    const history = sessions.value[mode].filter(m =>
+      m.content.trim() !== ''
+    ).map(({ role, content }) =>
+      ({ role, content })
+    )
     try {
       await streamChat(
-        sessions.value[mode].map(({ role, content }) => {
-          return {role,content}
-        }),
+        history,
         {
           //文字增量处理
           onDelta: (delta) => {
-            if (!assistantAdded) {
-              pushMessage({ role: 'assistant', content: delta });
-              assistantAdded = true;
+            if (!assistantId) {
+             //第一个文字事件菜创建冒泡，store返回带id的完整消息
+             const currentMessage = pushMessage({ role: 'assistant', content: delta },mode);
+             assistantId = currentMessage.id;
             } else {
-              appendToLast(delta);
+              // 之后的增量按 id 精确追加，不再依赖“最后一条”
+              appendToMessage(assistantId, delta, mode);
             }
             scrollToBottom();
           },
           //工具调用处理
           onToolStart: (names) => {
             const tip = `🔧 正在调用：${names.join(', ')}…`;
-            if (!assistantAdded) {
-              // 模型可能还没吐正文就先请求工具，同样按需创建这一条消息
-              pushMessage({ role: 'assistant', content: tip });
-              assistantAdded = true;
-            } else if (!lastMessage.value?.content) {
-              // 已有空消息占位时才写提示，避免覆盖已经流出的正文（保留旧逻辑的判断）
-              setLastContent(tip);
+            if (!assistantId) {
+              // 模型可能还没吐正文就先请求工具：同样按需创建气泡并记住 id
+              const message = pushMessage({ role: 'assistant', content: tip }, mode);
+              assistantId = message.id;
+            } else {
+              // 气泡已经存在：仅当它当前没有正文时才写提示，避免覆盖已经流出的正文
+              const target = getMessageById(assistantId, mode);
+              if (!target?.content) {
+                setMessageContent(assistantId, tip, mode);
+              }
             }
           },
-          //工具调用结果处理
+          // 工具结果返回：清掉提示文字，后续正文继续写回这同一条气泡
           onToolResult: (_name, _result) => {
-            setLastContent('');
+            if (assistantId) setMessageContent(assistantId, '', mode);
           },
           //错误处理
           onError: (msg) => {
@@ -124,7 +134,7 @@ export function useChat() {
           },
         },
         //取消信号
-        controller.signal
+        controllers.get(mode)?.signal
       );
     } catch (err) {
       // 取消信号时，err.name 为 AbortError，不处理
@@ -135,18 +145,21 @@ export function useChat() {
       // 无论是否取消信号，都设置 loading 为 false
       // 这样，用户点击发送按钮时，会触发新的请求，而不是继续当前请求
       // 而不是继续当前请求，会导致当前请求的错误信息显示在当前路由的桶里
-      setLoading(false);
-      controller = null;
+      setLoading(false,mode);
+      controllers.delete(mode);
     }
   }
 
+
+
   function stop() {
-    controller?.abort();
+    // 停止按钮只在当前模式 loading 时出现，所以中止当前查看模式的请求
+  controllers.get(modeType.value)?.abort();
   }
 
   function clearAll() {
-    clearMessages();
-    clearError();
+    clearMessages(modeType.value);
+    clearError(modeType.value);
   }
 
   function triggerUpload() {
@@ -156,17 +169,18 @@ export function useChat() {
   function handleFileChange(e: Event) {
     const target = e.target as HTMLInputElement;
     const file = target.files?.[0];
+    const mode = modeType.value;
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setError('只能上传图片文件');
+      setError('只能上传图片文件',mode);
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      setError('图片不能超过 10MB');
+      setError('图片不能超过 10MB',mode);
       return;
     }
     const url = URL.createObjectURL(file);
-    pushMessage({ role: 'user', content: '', images: [{ url, revisedPrompt: '' }] });
+    pushMessage({ role: 'user', content: '', images: [{ url, revisedPrompt: '' }] },mode);
     scrollToBottom();
     target.value = '';
   }

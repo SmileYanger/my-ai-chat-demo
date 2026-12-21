@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useChat } from '../composables/useChat';
-import { Mode } from '../types/index';
+import { Mode } from '../constants';
 const route = useRoute();
 const activeMenu = computed(() => route.path);
 const { switchMode } = useChat();

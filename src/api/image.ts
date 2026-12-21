@@ -1,4 +1,4 @@
-import type { GeneratedImage } from '../types';
+import type { GeneratedImage } from '../constants';
 import { post } from './http';
 
 /**
