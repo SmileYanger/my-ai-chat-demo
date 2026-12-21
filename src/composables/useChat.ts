@@ -81,13 +81,18 @@ export function useChat() {
 
   /** 对话分支：流式 + 工具调用 */
   async function doChat(mode: Mode) {
+    //AbortController是浏览器原生API,用来取消异步请求（fetch）部分异步操作，避免内存泄漏
+    // 例如，在切换路由时，需要取消当前路由的请求，避免请求结果写回当前路由的桶，导致错误显示
     controller = new AbortController();
     // AI 消息改为“收到第一个事件时”才创建，这个标志保证整个流只 push 一次
     let assistantAdded = false;
     try {
       await streamChat(
-        sessions.value[mode].map(({ role, content }) => ({ role, content })),
+        sessions.value[mode].map(({ role, content }) => {
+          return {role,content}
+        }),
         {
+          //文字增量处理
           onDelta: (delta) => {
             if (!assistantAdded) {
               pushMessage({ role: 'assistant', content: delta });
@@ -97,6 +102,7 @@ export function useChat() {
             }
             scrollToBottom();
           },
+          //工具调用处理
           onToolStart: (names) => {
             const tip = `🔧 正在调用：${names.join(', ')}…`;
             if (!assistantAdded) {
@@ -108,20 +114,27 @@ export function useChat() {
               setLastContent(tip);
             }
           },
+          //工具调用结果处理
           onToolResult: (_name, _result) => {
             setLastContent('');
           },
+          //错误处理
           onError: (msg) => {
             setError(msg, mode);
           },
         },
+        //取消信号
         controller.signal
       );
     } catch (err) {
+      // 取消信号时，err.name 为 AbortError，不处理
       if (err instanceof Error && err.name !== 'AbortError') {
         setError(err.message, mode);
       }
     } finally {
+      // 无论是否取消信号，都设置 loading 为 false
+      // 这样，用户点击发送按钮时，会触发新的请求，而不是继续当前请求
+      // 而不是继续当前请求，会导致当前请求的错误信息显示在当前路由的桶里
       setLoading(false);
       controller = null;
     }
