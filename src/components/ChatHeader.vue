@@ -10,7 +10,7 @@ defineEmits<{ clear: [] }>();
     <div class="brand">
       <div class="logo">✨</div>
       <div class="brand-text">
-        <h1>AI 对话</h1>
+        <h1>AI 对话 随时在线</h1>
         <span class="sub"><i class="live-dot"></i>在线 · 随时为你服务</span>
       </div>
     </div>
@@ -100,8 +100,15 @@ defineEmits<{ clear: [] }>();
   animation: livePulse 2s ease-in-out infinite;
 }
 @keyframes livePulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.55; transform: scale(0.85); }
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
 }
 .actions {
   display: flex;
