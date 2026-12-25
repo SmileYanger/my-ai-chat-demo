@@ -6,6 +6,7 @@ import Components from 'unplugin-vue-components/vite';
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers';
 
 export default defineConfig({
+  base: '/my-ai-chat-demo/', // ← 加这一行，值是 /仓库名/
   plugins: [
     vue(),
     // Vue DevTools 内嵌版：开发时页面左下角出现悬浮入口，可检查组件/Pinia/路由
