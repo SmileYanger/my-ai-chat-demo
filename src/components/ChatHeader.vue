@@ -15,7 +15,7 @@ defineEmits<{ clear: [] }>();
       </div>
     </div>
     <div class="actions">
-      <HealthBadge />
+      <!-- <HealthBadge /> -->
       <button class="btn-clear" :disabled="loading" @click="$emit('clear')">
         <svg
           viewBox="0 0 24 24"

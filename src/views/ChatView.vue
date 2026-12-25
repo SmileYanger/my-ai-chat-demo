@@ -15,6 +15,8 @@ const {
   canSend,
   placeholder,
   showTyping,
+  listRef,
+  handleListScroll,
   send,
   stop,
   clearAll,
@@ -30,7 +32,7 @@ const {
     <div class="chat-card">
       <ChatHeader :loading="loading" @clear="clearAll" />
 
-      <main ref="listRef" class="list">
+      <main ref="listRef" class="list" @scroll="handleListScroll">
         <div v-if="sessions[modeType].length === 0" class="welcome">
           <div class="welcome-icon">{{ modeType === Mode.CHAT ? '💌' : '🎨' }}</div>
           <h2>{{ modeType === Mode.CHAT ? chatDesc.title : imgDesc.title }}</h2>

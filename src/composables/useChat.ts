@@ -40,11 +40,41 @@ export function useChat() {
     modeType.value === Mode.CHAT ? placeholderTxt.chat : placeholderTxt.img
   );
 
-  async function scrollToBottom() {
+  /** 距底部多少 px 内算"在底部"：小于该距离视为用户仍在看最新内容 */
+  const BOTTOM_THRESHOLD = 60;
+  /** 是否自动跟随到底部：用户滚离底部时变 false，滚回底部时恢复 true */
+  const autoScroll = ref(true);
+
+  /** 列表当前是否接近底部 */
+  function isAtBottom(): boolean {
+    const el = listRef.value;
+    if (!el) return true;
+    return el.scrollTop + el.clientHeight >= el.scrollHeight - BOTTOM_THRESHOLD;
+  }
+
+  /** 滚动监听：根据用户滚动位置更新"是否自动跟随"状态 */
+  function handleListScroll() {
+    autoScroll.value = isAtBottom();
+  }
+
+  /**
+   * 滚动到底部。
+   * @param force   强制滚（用户主动发消息/发图/出结果），会重置 autoScroll=true
+   * @param smooth  是否平滑动画；流式跟随建议 false（瞬间到位，避免高频抖动）
+   */
+  async function scrollToBottom(options: { force?: boolean; smooth?: boolean } = {}) {
+    const { force = false, smooth = false } = options;
     await nextTick();
-    listRef.value?.scrollTo({
-      top: listRef.value.scrollHeight,
-      behavior: 'smooth',
+    const el = listRef.value;
+    if (!el) return;
+    // 内容没溢出（一屏装得下），没必要滚
+    if (el.scrollHeight <= el.clientHeight) return;
+    if (force) autoScroll.value = true;
+    // 用户正在往上翻历史 → 不强制拽回底部
+    if (!force && !autoScroll.value) return;
+    el.scrollTo({
+      top: el.scrollHeight,
+      behavior: smooth ? 'smooth' : 'auto',
     });
   }
 
@@ -59,7 +89,7 @@ export function useChat() {
     pushMessage({ role: 'user', content: text }, sendMode);
     input.value = '';
     setLoading(true, sendMode);
-    await scrollToBottom();
+    await scrollToBottom({ force: true, smooth: true });
 
     if (sendMode === Mode.IMAGE) {
       await doGenerateImage(text, sendMode);
@@ -77,13 +107,14 @@ export function useChat() {
       setError(err instanceof Error ? err.message : '生成失败', mode);
     } finally {
       setLoading(false, mode);
-      scrollToBottom();
+      scrollToBottom({ force: true, smooth: true });
     }
   }
 
   /** 对话分支：流式 + 工具调用 */
   async function doChat(mode: Mode) {
     //AbortController是浏览器原生API,用来取消异步请求（fetch）部分异步操作，避免内存泄漏 例如，在切换路由时，需要取消当前路由的请求，避免请求结果写回当前路由的桶，导致错误显示     **保存每个模式对应的 AbortController**，方便随时取消对应正在跑的流式请求
+    //为本次请求创建一个AbortController，点击停止时用
     controllers.set(mode, new AbortController());
     // null = 还没有创建助手气泡；有值 = 后续所有增量都按这个 id 写回同一条消息
     let assistantId: string | null = null;
@@ -98,7 +129,7 @@ export function useChat() {
           //文字增量处理
           onDelta: (delta) => {
             if (!assistantId) {
-              //第一个文字事件菜创建冒泡，store返回带id的完整消息
+              //第一个文字事件才创建冒泡，store返回带id的完整消息
               const currentMessage = pushMessage({ role: 'assistant', content: delta }, mode);
               assistantId = currentMessage.id;
             } else {
@@ -177,7 +208,7 @@ export function useChat() {
     }
     const url = URL.createObjectURL(file);
     pushMessage({ role: 'user', content: '', images: [{ url, revisedPrompt: '' }] }, mode);
-    scrollToBottom();
+    scrollToBottom({ force: true, smooth: true });
     target.value = '';
   }
 
@@ -202,6 +233,7 @@ export function useChat() {
     placeholder,
     showTyping,
     scrollToBottom,
+    handleListScroll,
     send,
     stop,
     clearAll,

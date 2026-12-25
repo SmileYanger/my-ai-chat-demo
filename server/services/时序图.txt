@@ -1,0 +1,120 @@
+┌─────────┐      ┌──────────────┐      ┌─────────────┐      ┌──────────┐
+│  前端   │      │ routes/chat  │      │ services/llm│      │ 模型 API │
+└────┬────┘      └──────┬───────┘      └──────┬──────┘      └────┬─────┘
+     │                  │                     │                  │
+     │ POST /api/chat   │                     │                  │
+     │ messages=[...]   │                     │                  │
+     ├─────────────────>│                     │                  │
+     │                  │                     │                  │
+     │                  │ ① 设 SSE 头         │                  │
+     │                  │ Content-Type:       │                  │
+     │                  │ text/event-stream   │                  │
+     │                  │ flushHeaders()      │                  │
+     │                  │                     │                  │
+     │                  │ ② clientAbort 绑定  │                  │
+     │                  │ req.on('close')     │                  │
+     │                  │                     │                  │
+     │                  │ ③ workingMessages   │                  │
+     │                  │ = [...messages]     │                  │
+     │                  │                     │                  │
+     │                  │ ④ for round<MAX     │                  │
+     │                  ├────────────────────>│                  │
+     │                  │  streamChatRound()  │                  │
+     │                  │                     │ ⑤ fetch 模型     │
+     │                  │                     ├─────────────────>│
+     │                  │                     │                  │
+     │                  │                     │   ┌──────────┐   │
+     │                  │                     │   │ 流式返回 │   │
+     │                  │                     │   │ 分片1    │   │
+     │                  │                     │<──┤ 分片2    │   │
+     │                  │                     │   │ 分片3... │   │
+     │                  │                     │   └──────────┘   │
+     │                  │                     │                  │
+     │                  │                     │ ⑥ 三道分片解析   │
+     │                  │                     │  ① decode       │
+     │                  │                     │  ② split/pop    │
+     │                  │                     │  ③ Map 归位     │
+     │                  │                     │                  │
+     │                  │<────────────────────┤                  │
+     │                  │  onDelta(边读边推)  │                  │
+     │<─────────────────┤                     │                  │
+     │  SSE data: {...} │                     │                  │
+     │                  │                     │                  │
+     │                  │                     │ ⑦ 流结束         │
+     │                  │<────────────────────┤                  │
+     │                  │  return {           │                  │
+     │                  │    fullContent,     │                  │
+     │                  │    toolCalls,       │                  │
+     │                  │    finishReason }   │                  │
+     │                  │                     │                  │
+     │                  │ ⑧ 判断 finishReason │                  │
+     │                  │                     │                  │
+     │                  │ ┌───┴────────────┐  │                  │
+     │                  │ │                │  │                  │
+     │                  │ ▼ stop           ▼ tool_calls          │
+     │                  │ 结束           回填消息               │
+     │                  │ send('[DONE]')  push assistant        │
+     │                  │ res.end()       push tool             │
+     │                  │                 continue 下一轮       │
+     │                  │                     │                  │
+
+
+     整个流程，我用大白话讲一遍
+
+起点：前端发来一句话
+
+用户在页面输入“北京天气怎么样”，前端把这句话包装成 messages 数组，POST 到 /api/chat。
+
+路由层：先把“通道”打开
+
+路由层拿到请求后，先做三件事：
+
+第一，把响应头改成 SSE 模式。 告诉浏览器“我不是给你一整块 HTML，我是要一点一点推数据给你”，然后调用 flushHeaders() 把响应头立刻发出去——这样前端能马上进入“接收中”状态，不用干等。
+
+第二，绑一个取消开关。 监听 req.on('close')，前端一关页面，就触发 AbortController.abort()，把正在请求模型的连接也掐掉。不然用户走了，后端还在傻乎乎地烧 token。
+
+第三，复制一份草稿纸。 workingMessages = [...messages]。原件不动，后面所有工具消息都往草稿纸上加。
+
+进循环：最多来回几轮
+
+然后进 for (round < MAX_ROUNDS)。每一轮都调 streamChatRound，把草稿纸、onDelta 回调、取消信号传进去。
+
+llm 层：请求模型，开始收流
+
+streamChatRound 里 fetch 模型，拿到 reader。然后 while(true) 一块一块读。
+
+每读一块，过三道分片：
+
+第一道，字节变字符。 reader.read() 给的是字节，decoder.decode(value, {stream:true}) 把它转成文本。stream:true 是关键——万一这块正好切在一个汉字中间，解码器先把半截字节扣着，等下一块拼上再吐出来，不会出乱码。
+
+第二道，字符变行。 文本拼进 buffer，split('\n') 切开，pop() 把最后那段可能不完整的行拿出来存回去，剩下的都是确定完整的行，逐行 JSON.parse。
+
+第三道，行里的工具碎片归位。 如果这行里带 tool_calls，就看它的 index，去 toolCallMap 里找对应的筐，把 arguments 用 += 拼上去。多个工具的碎片交错来也不怕，各进各的筐。
+
+边读边推：打字机效果
+
+每解析出一行，如果里面有 delta.content（就是模型说的正文），立刻通过 onDelta 回调 → 路由层的 send → SSE 推给前端。用户看到字一个个蹦出来，就是这个环节。
+
+send 里有个守卫：if (res.writableEnded || res.destroyed) return。防止前端已经断了还往里写，避免报错。
+
+流结束：把账算清
+
+模型那边 done === true，循环退出。这时候 streamChatRound 才 return 一个汇总对象：fullContent（完整正文）、toolCalls（拼好的工具调用）、finishReason（为什么停的）。
+
+注意这里的不对称：正文是边读边推的，但工具调用和 finishReason 必须等流结束才能确定。 因为碎片没拼完之前，你不知道参数长什么样。
+
+路由层：看 finishReason 决定下一步
+
+回到路由层，看 finishReason：
+
+如果是 stop——模型说完了。send('[DONE]') 告诉前端结束，res.end() 关连接，这一轮请求完事。
+
+如果是 tool_calls——模型要调工具。路由层往草稿纸上补两条消息：一条 role:'assistant' 带 tool_calls，一条 role:'tool' 带 tool_call_id 和执行结果。然后 continue，带着更新后的草稿纸再进一轮 streamChatRound。
+
+下一轮模型就能看到工具结果了，它会基于“晴，25度”这个事实组织语言回答，这次 finishReason 大概率是 stop，流程结束。
+
+一句话串起来
+
+前端发话 → 路由开通道、备草稿 → 循环里请求模型 → 三道分片边收边拼 → 正文实时推给前端 → 流结束看 finishReason → 要么收工，要么补工具结果再来一轮。
+
+核心就两个词：“边收边拼”（三道分片）和 “看情况再来一轮”（工具循环）。

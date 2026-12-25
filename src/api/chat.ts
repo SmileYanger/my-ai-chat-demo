@@ -12,6 +12,7 @@ export async function streamChat(
   handlers: StreamHandlers,
   signal?: AbortSignal
 ): Promise<void> {
+  //signal用来中途取消请求，比如用户停止生成时
   const res = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -23,10 +24,10 @@ export async function streamChat(
   if (!res.body) throw new Error('响应体为空');
 // 我们代码里面的stream.getReader()拿到读取器reader,用来一点点读取流式数据
  
-
+//拿到流式读取器，开始循环读取数据
   const reader = res.body.getReader();
 
-  //解码器，用来将二进制数据转换为文本
+  //解码器，用来将二进制数据解析为字符串
   const decoder = new TextDecoder();
   /**
    * 网络分片不一定刚好是一行完整的 `data:xxx`。有可能一条 SSE 消息被切成两半，分两次传过来。
